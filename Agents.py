@@ -8,7 +8,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain.tools import tool
 from langchain_core.messages import HumanMessage, ToolMessage
 from tavily import TavilyClient
-
+from rich import print
 #key 
 
 
@@ -32,3 +32,49 @@ def get_weather(city:str)->str:
 
 
     return f"Weather in {city}: {desc},{temp}"
+
+
+
+# Tavily news tool 
+
+
+Tavily_client = TavilyClient(api_key=os.getenv("TAVILY_API_KEY"))
+
+
+@tool
+def get_news(city:str)->str:
+    """get latest news about this city"""
+    response = Tavily_client.search(
+        query=f"Latest news in {city}",
+        topic="news",
+        time_range="week",
+        max_results=5,
+        include_answer=True
+    )
+    results = response.get("results",[])
+    if not results:
+        return f"No news found for {city}"
+
+    news_list =[]
+
+    for r in results:
+        title = r.get("title","no title")
+        url =r.get("url","")
+        snippet = r.get("content","")
+
+        news_list.append(f"-{title}\n {url}\n {snippet[:100]}....")
+
+
+    return f"Latest news in {city}:\n\n"+"\n\n".join(news_list)
+
+
+
+
+
+results =get_news.invoke("Dhaka")
+print(results)
+
+
+
+
+
