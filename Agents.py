@@ -76,5 +76,27 @@ print(results)
 
 
 
+# model 
+
+
+llm = ChatGoogleGenerativeAI(
+    model="gemini-3.1-flash-lite",
+    temperature=0.2,
+    max_output_tokens=512
+)
+
+
+
+tools={
+    "get_weather":get_weather,
+    "get_news":get_news
+}
+
+
+llm_with_tools = llm.bind_tools([get_news,get_weather])
+
+
+#Agnet loop 
+
 
 
