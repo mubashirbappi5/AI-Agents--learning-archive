@@ -98,5 +98,40 @@ llm_with_tools = llm.bind_tools([get_news,get_weather])
 
 #Agnet loop 
 
+messages =[]
+
+print("city intellingence system")
+print("type Exit or quit")
+
+while True:
+    user_input =input("You:")
+    if user_input.lower()=="exit":
+        break
+    messages.append(HumanMessage(user_input))
+
+    while True:
+        result = llm_with_tools.invoke(messages)
+        messages.append(result)
+
+        if result.tool_calls:
+            for tool_call in result.tool_calls:
+                tool_name = tool_call['name']
+                confirm = input(f"Agent want to call {tool_name} Approve (y/n)")
+
+                if confirm.lower() != 'y':
+                    print('tool call deniend and i cannot the latest info')
+                    break
+
+                tool_result =tools[tool_name].invoke(tool_call)
+                messages.append(ToolMessage(
+                    content=tool_result,
+                    tool_call_id=tool_call['id'],
+
+                ))
+            continue
+
+        else:
+            print("final ans")
+            print(result.content)    
 
 
