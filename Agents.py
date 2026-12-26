@@ -27,7 +27,7 @@ def get_weather(city: str) -> str:
     responce = requests.get(url)
     data = responce.json()
 
-    print("debug", data)
+    # print("debug", data)
 
     if str(data.get("cod")) != "200":
         return f"Error: {data.get('message', 'could not fetch weather')}"
@@ -72,7 +72,7 @@ def get_news(city: str) -> str:
 
 
 results = get_news.invoke("Dhaka")
-print(results)
+# print(results)
 
 
 # model
@@ -83,67 +83,99 @@ llm = ChatGoogleGenerativeAI(
     max_output_tokens=512
 )
 
-
-tools = {
-    "get_weather": get_weather,
-    "get_news": get_news
-}
+###manually make agent 
 
 
-llm_with_tools = llm.bind_tools([get_news, get_weather])
+# tools = {
+#     "get_weather": get_weather,
+#     "get_news": get_news
+# }
 
 
-# Agent loop
+# llm_with_tools = llm.bind_tools([get_news, get_weather])
 
-messages = []
 
-print("city intelligence system")
+# # Agent loop
+
+# messages = []
+
+# print("city intelligence system")
+# print("type Exit or quit")
+
+# while True:
+#     user_input = input("You:")
+
+#     if user_input.lower() in ["exit", "quit"]:
+#         break
+
+#     messages.append(HumanMessage(content=user_input))
+
+#     while True:
+#         result = llm_with_tools.invoke(messages)
+#         messages.append(result)
+
+#         if result.tool_calls:
+
+#             denied = False
+
+#             for tool_call in result.tool_calls:
+#                 tool_name = tool_call['name']
+
+#                 confirm = input(
+#                     f"Agent want to call {tool_name} Approve (y/n): "
+#                 )
+
+#                 if confirm.lower() != 'y':
+#                     print('tool call denied')
+#                     tool_result = "User denied this tool execution."
+#                     denied = True
+
+#                 else:
+#                     tool_result = tools[tool_name].invoke(
+#                         tool_call["args"]
+#                     )
+
+#                 messages.append(ToolMessage(
+#                     content=str(tool_result),
+#                     tool_call_id=tool_call['id'],
+#                 ))
+
+#             if denied:
+#                 break
+
+#             continue
+
+#         else:
+#             print("final ans")
+#             print(result.text)
+#             break
+
+
+#Using langchain agents 
+
+
+from langchain.agents import create_agent 
+
+agent = create_agent(
+    model=llm,
+    tools=[get_weather,get_news],
+    system_prompt='you are a helpful city assistant'
+    )
+
+print('city agent')
 print("type Exit or quit")
+
 
 while True:
     user_input = input("You:")
-
-    if user_input.lower() in ["exit", "quit"]:
+    if user_input.lower()=='exit':
         break
 
-    messages.append(HumanMessage(content=user_input))
+    result = agent.invoke(
+    {"messages": [{"role": "user", "content": user_input}]},
+    
+   
+    )
+    print("Agent:",result['messages'][-1].text)
 
-    while True:
-        result = llm_with_tools.invoke(messages)
-        messages.append(result)
-
-        if result.tool_calls:
-
-            denied = False
-
-            for tool_call in result.tool_calls:
-                tool_name = tool_call['name']
-
-                confirm = input(
-                    f"Agent want to call {tool_name} Approve (y/n): "
-                )
-
-                if confirm.lower() != 'y':
-                    print('tool call denied')
-                    tool_result = "User denied this tool execution."
-                    denied = True
-
-                else:
-                    tool_result = tools[tool_name].invoke(
-                        tool_call["args"]
-                    )
-
-                messages.append(ToolMessage(
-                    content=str(tool_result),
-                    tool_call_id=tool_call['id'],
-                ))
-
-            if denied:
-                break
-
-            continue
-
-        else:
-            print("final ans")
-            print(result.text)
-            break
+ 
