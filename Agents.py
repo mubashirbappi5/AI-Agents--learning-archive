@@ -1,3 +1,4 @@
+
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -9,40 +10,41 @@ from langchain.tools import tool
 from langchain_core.messages import HumanMessage, ToolMessage
 from tavily import TavilyClient
 from rich import print
-#key 
+
+# key
 
 
-#Now create some tools 
+# Now create some tools
 
 
-#Weather tool 
+# Weather tool
 @tool
-def get_weather(city:str)->str:
+def get_weather(city: str) -> str:
     """Get current weather of a city"""
     api_key = os.getenv("OPENWEATHER_API_KEY")
     url = f"https://api.openweathermap.org/data/2.5/weather?q={city}&appid={api_key}&units=metric"
-    responce =requests.get(url)
+
+    responce = requests.get(url)
     data = responce.json()
 
-    print("debug",data)
-    if str(data.get("cod")) !="200":
-        return f"Error:{data.get('massage','could not fetch weather')}"
+    print("debug", data)
+
+    if str(data.get("cod")) != "200":
+        return f"Error: {data.get('message', 'could not fetch weather')}"
+
     temp = data["main"]["temp"]
-    desc=data["weather"][0]["description"]
+    desc = data["weather"][0]["description"]
+
+    return f"Weather in {city}: {desc}, {temp}"
 
 
-    return f"Weather in {city}: {desc},{temp}"
-
-
-
-# Tavily news tool 
-
+# Tavily news tool
 
 Tavily_client = TavilyClient(api_key=os.getenv("TAVILY_API_KEY"))
 
 
 @tool
-def get_news(city:str)->str:
+def get_news(city: str) -> str:
     """get latest news about this city"""
     response = Tavily_client.search(
         query=f"Latest news in {city}",
@@ -51,33 +53,29 @@ def get_news(city:str)->str:
         max_results=5,
         include_answer=True
     )
-    results = response.get("results",[])
+
+    results = response.get("results", [])
+
     if not results:
         return f"No news found for {city}"
 
-    news_list =[]
+    news_list = []
 
     for r in results:
-        title = r.get("title","no title")
-        url =r.get("url","")
-        snippet = r.get("content","")
+        title = r.get("title", "no title")
+        url = r.get("url", "")
+        snippet = r.get("content", "")
 
         news_list.append(f"-{title}\n {url}\n {snippet[:100]}....")
 
-
-    return f"Latest news in {city}:\n\n"+"\n\n".join(news_list)
-
+    return f"Latest news in {city}:\n\n" + "\n\n".join(news_list)
 
 
-
-
-results =get_news.invoke("Dhaka")
+results = get_news.invoke("Dhaka")
 print(results)
 
 
-
-# model 
-
+# model
 
 llm = ChatGoogleGenerativeAI(
     model="gemini-3.1-flash-lite",
@@ -86,52 +84,66 @@ llm = ChatGoogleGenerativeAI(
 )
 
 
-
-tools={
-    "get_weather":get_weather,
-    "get_news":get_news
+tools = {
+    "get_weather": get_weather,
+    "get_news": get_news
 }
 
 
-llm_with_tools = llm.bind_tools([get_news,get_weather])
+llm_with_tools = llm.bind_tools([get_news, get_weather])
 
 
-#Agnet loop 
+# Agent loop
 
-messages =[]
+messages = []
 
-print("city intellingence system")
+print("city intelligence system")
 print("type Exit or quit")
 
 while True:
-    user_input =input("You:")
-    if user_input.lower()=="exit":
+    user_input = input("You:")
+
+    if user_input.lower() in ["exit", "quit"]:
         break
-    messages.append(HumanMessage(user_input))
+
+    messages.append(HumanMessage(content=user_input))
 
     while True:
         result = llm_with_tools.invoke(messages)
         messages.append(result)
 
         if result.tool_calls:
+
+            denied = False
+
             for tool_call in result.tool_calls:
                 tool_name = tool_call['name']
-                confirm = input(f"Agent want to call {tool_name} Approve (y/n)")
+
+                confirm = input(
+                    f"Agent want to call {tool_name} Approve (y/n): "
+                )
 
                 if confirm.lower() != 'y':
-                    print('tool call deniend and i cannot the latest info')
-                    break
+                    print('tool call denied')
+                    tool_result = "User denied this tool execution."
+                    denied = True
 
-                tool_result =tools[tool_name].invoke(tool_call)
+                else:
+                    tool_result = tools[tool_name].invoke(
+                        tool_call["args"]
+                    )
+
                 messages.append(ToolMessage(
-                    content=tool_result,
+                    content=str(tool_result),
                     tool_call_id=tool_call['id'],
-
                 ))
+
+            if denied:
+                break
+
             continue
 
         else:
             print("final ans")
-            print(result.content)    
-
-
+            print(result.text)
+            break
