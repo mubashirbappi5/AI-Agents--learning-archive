@@ -38,13 +38,15 @@ tools = [get_text_len]
 llm_with_tools = llm.bind_tools(tools)
 
 
+prompt = input("enter your text: ")
+
 # --------------------------------------------------
 # 4. Send a user message to the LLM
 # --------------------------------------------------
 
 messages = [
     HumanMessage(
-        content="Count the characters in this text: 'hello how are you'"
+        content=f"tell me number of the characters in this following text {prompt}"
     )
 ]
 
@@ -99,4 +101,4 @@ for tool_call in response.tool_calls:
 final_response = llm_with_tools.invoke(messages)
 
 print("\n[bold green]Final AI Response:[/bold green]")
-print(final_response.content)
+print(final_response.text)
