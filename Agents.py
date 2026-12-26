@@ -155,11 +155,36 @@ llm = ChatGoogleGenerativeAI(
 
 
 from langchain.agents import create_agent 
+from langchain.agents.middleware import wrap_tool_call
+
+
+
+
+
+
+# approval 
+
+@wrap_tool_call
+def human_approved(request,handler):
+    """Ask for human approval before every tool call """
+    tool_name=request.tool_call['name']
+    confirm = input(f"Agent want to call '{tool_name}' Approved?(y/n):")
+
+    if confirm.lower() !='y':
+        return ToolMessage(
+            content="Tool call denied by user",
+            tool_call_id=request.tool_call["id"]
+        )
+    return handler(request)
+
+
+
 
 agent = create_agent(
     model=llm,
     tools=[get_weather,get_news],
-    system_prompt='you are a helpful city assistant'
+    system_prompt='you are a helpful city assistant',
+    middleware=[human_approved]
     )
 
 print('city agent')
